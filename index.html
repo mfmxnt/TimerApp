@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Timer App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .timer-container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            width: 400px;
+        }
+
+        .display {
+            font-size: 4rem;
+            font-weight: bold;
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-family: 'Courier New', monospace;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        #startBtn {
+            background: #28a745;
+            color: white;
+        }
+
+        #startBtn:hover:not(:disabled) {
+            background: #218838;
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        #pauseBtn {
+            background: #ffc107;
+            color: #333;
+        }
+
+        #pauseBtn:hover:not(:disabled) {
+            background: #e0a800;
+            box-shadow: 0 5px 15px rgba(255, 193, 7, 0.4);
+        }
+
+        #resetBtn {
+            background: #dc3545;
+            color: white;
+        }
+
+        #resetBtn:hover:not(:disabled) {
+            background: #c82333;
+            box-shadow: 0 5px 15px rgba(220, 53, 69, 0.4);
+        }
+
+        #lapBtn {
+            background: #17a2b8;
+            color: white;
+        }
+
+        #lapBtn:hover:not(:disabled) {
+            background: #138496;
+            box-shadow: 0 5px 15px rgba(23, 162, 184, 0.4);
+        }
+
+        .lap-section {
+            border-top: 2px solid #e9ecef;
+            padding-top: 20px;
+        }
+
+        .lap-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .lap-header h3 {
+            color: #495057;
+            font-size: 1.2rem;
+        }
+
+        #clearLapsBtn {
+            padding: 6px 12px;
+            font-size: 0.9rem;
+            background: #6c757d;
+            color: white;
+        }
+
+        #clearLapsBtn:hover:not(:disabled) {
+            background: #5a6268;
+        }
+
+        .laps-list {
+            max-height: 200px;
+            overflow-y: auto;
+            border-radius: 8px;
+        }
+
+        .lap-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: #f8f9fa;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .lap-number {
+            color: #6c757d;
+            font-weight: 600;
+        }
+
+        .lap-time {
+            color: #007bff;
+            font-weight: 600;
+        }
+
+        .no-laps {
+            text-align: center;
+            color: #adb5bd;
+            padding: 20px;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <div class="timer-container">
+        <div class="display" id="display">00:00:00</div>
+        
+        <div class="controls">
+            <button id="startBtn">Start</button>
+            <button id="pauseBtn" disabled>Pause</button>
+            <button id="resetBtn" disabled>Reset</button>
+            <button id="lapBtn" disabled>Lap</button>
+        </div>
+
+        <div class="lap-section">
+            <div class="lap-header">
+                <h3>Laps</h3>
+                <button id="clearLapsBtn" disabled>Clear All</button>
+            </div>
+            <div class="laps-list" id="lapsList">
+                <div class="no-laps">No laps recorded yet</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class Timer {
+            constructor() {
+                this.display = document.getElementById('display');
+                this.startBtn = document.getElementById('startBtn');
+                this.pauseBtn = document.getElementById('pauseBtn');
+                this.resetBtn = document.getElementById('resetBtn');
+                this.lapBtn = document.getElementById('lapBtn');
+                this.clearLapsBtn = document.getElementById('clearLapsBtn');
+                this.lapsList = document.getElementById('lapsList');
+                
+                this.hours = 0;
+                this.minutes = 0;
+                this.seconds = 0;
+                this.intervalId = null;
+                this.isRunning = false;
+                this.lapCount = 0;
+                
+                this.initializeEventListeners();
+            }
+            
+            initializeEventListeners() {
+                this.startBtn.addEventListener('click', () => this.start());
+                this.pauseBtn.addEventListener('click', () => this.pause());
+                this.resetBtn.addEventListener('click', () => this.reset());
+                this.lapBtn.addEventListener('click', () => this.recordLap());
+                this.clearLapsBtn.addEventListener('click', () => this.clearLaps());
+            }
+            
+            updateDisplay() {
+                const formattedTime = `${this.padNumber(this.hours)}:${this.padNumber(this.minutes)}:${this.padNumber(this.seconds)}`;
+                this.display.textContent = formattedTime;
+            }
+            
+            padNumber(num) {
+                return num.toString().padStart(2, '0');
+            }
+            
+            start() {
+                if (!this.isRunning) {
+                    this.isRunning = true;
+                    this.intervalId = setInterval(() => this.tick(), 1000);
+                    
+                    // Update button states
+                    this.startBtn.disabled = true;
+                    this.pauseBtn.disabled = false;
+                    this.resetBtn.disabled = false;
+                    this.lapBtn.disabled = false;
+                }
+            }
+            
+            pause() {
+                if (this.isRunning) {
+                    this.isRunning = false;
+                    clearInterval(this.intervalId);
+                    
+                    // Update button states
+                    this.startBtn.disabled = false;
+                    this.pauseBtn.disabled = true;
+                }
+            }
+            
+            reset() {
+                this.pause(); // Stop the timer if running
+                
+                // Reset time
+                this.hours = 0;
+                this.minutes = 0;
+                this.seconds = 0;
+                this.updateDisplay();
+                
+                // Update button states
+                this.startBtn.disabled = false;
+                this.resetBtn.disabled = true;
+                this.lapBtn.disabled = true;
+                this.clearLapsBtn.disabled = false;
+            }
+            
+            tick() {
+                this.seconds++;
+                
+                if (this.seconds === 60) {
+                    this.seconds = 0;
+                    this.minutes++;
+                    
+                    if (this.minutes === 60) {
+                        this.minutes = 0;
+                        this.hours++;
+                    }
+                }
+                
+                this.updateDisplay();
+            }
+            
+            recordLap() {
+                this.lapCount++;
+                const currentTime = this.display.textContent;
+                
+                // Remove "no laps" message if it exists
+                const noLapsMsg = this.lapsList.querySelector('.no-laps');
+                if (noLapsMsg) {
+                    noLapsMsg.remove();
+                }
+                
+                // Create lap item
+                const lapItem = document.createElement('div');
+                lapItem.className = 'lap-item';
+                lapItem.innerHTML = `
+                    <span class="lap-number">Lap ${this.lapCount}</span>
+                    <span class="lap-time">${currentTime}</span>
+                `;
+                
+                this.lapsList.appendChild(lapItem);
+                
+                // Enable clear laps button if not already enabled
+                this.clearLapsBtn.disabled = false;
+                
+                // Auto-scroll to show new lap
+                lapItem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+            
+            clearLaps() {
+                this.lapsList.innerHTML = '<div class="no-laps">No laps recorded yet</div>';
+                this.lapCount = 0;
+                this.clearLapsBtn.disabled = true;
+            }
+        }
+
+        // Initialize the timer when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new Timer();
+        });
+    </script>
+</body>
+</html>
